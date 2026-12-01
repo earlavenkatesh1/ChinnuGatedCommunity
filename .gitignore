@@ -1,0 +1,22 @@
+
+# Compiled Java files
+*.class
+bin/
+
+# Build output
+build/
+target/
+
+# Log files
+*.log
+
+# Temporary files
+*.tmp
+*.bak
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# IDE temporary files
+*.swp
