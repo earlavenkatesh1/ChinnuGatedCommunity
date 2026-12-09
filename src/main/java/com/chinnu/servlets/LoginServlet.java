@@ -34,10 +34,10 @@ public class LoginServlet extends HttpServlet {
 		    session.setAttribute("role", resident.getRole());
 		    session.setAttribute("phone", resident.getPhoneNumber());
 
-		    if (resident.getRole().equals("owner")) {
-		        resp.sendRedirect("ownerdashboard.jsp");
+		    if (resident.getRole().name().equalsIgnoreCase("owner")) {
+		        resp.sendRedirect("pages/ownerDashBoard.jsp");
 		    } else {
-		        resp.sendRedirect("userdashboard.jsp");
+		        resp.sendRedirect("pages/userDashBoard.jsp");
 		    }
 		}
 		else {
