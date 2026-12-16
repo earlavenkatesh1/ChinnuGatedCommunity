@@ -2,5 +2,6 @@ package com.chinnu.enums;
 
 public enum ResidentRole {
     RESIDENT,
-    OWNER
+    OWNER,
+    SUPER_ADMIN
 }
