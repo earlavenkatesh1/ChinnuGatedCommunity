@@ -35,15 +35,15 @@ public class LoginServlet extends HttpServlet {
 		    session.setAttribute("phone", resident.getPhoneNumber());
 
 		    if (resident.getRole().name().equalsIgnoreCase("owner")) {
-		        resp.sendRedirect("owner/dashboard.jsp");
+		    	resp.sendRedirect(req.getContextPath() + "/adminDashboard");
 		    } 
 		    else if (resident.getRole().name().equalsIgnoreCase("SUPER_ADMIN")) {
 
-		        resp.sendRedirect(req.getContextPath() + "/superadmin/dashboard.jsp");
+		    	resp.sendRedirect(req.getContextPath() + "/adminDashboard");
 
 		    }
 		    else {
-		        resp.sendRedirect("resident/dashboard.jsp");
+		    	resp.sendRedirect(req.getContextPath() + "/residentDashboard");
 		    }
 		}
 		else {

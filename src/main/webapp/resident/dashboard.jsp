@@ -1,5 +1,9 @@
 
-<%@ page import="com.chinnu.enums.ResidentRole" %>
+<%@ page import="com.chinnu.enums.ResidentRole"%>
+<%@ page import="com.chinnu.enums.ComplaintStatus"%>
+<%@ page import="com.chinnu.entity.Complaint"%>
+<%@ page import="java.util.List"%>
+
 <%
     // Check whether the resident is logged in
     String fullName = (String) session.getAttribute("fullName");
@@ -9,343 +13,412 @@
         response.sendRedirect(request.getContextPath() + "/index.jsp");
         return;
     }
+
+    // Make sure dashboard is accessed through the servlet
+    if (request.getAttribute("totalComplaints") == null) {
+        response.sendRedirect(request.getContextPath() + "/residentDashboard");
+        return;
+    }
+
+    // Get complaint statistics from the servlet
+    Integer totalComplaints = (Integer) request.getAttribute("totalComplaints");
+    Integer pendingComplaints = (Integer) request.getAttribute("pendingComplaints");
+    Integer inProgressComplaints = (Integer) request.getAttribute("inProgressComplaints");
+    Integer resolvedComplaints = (Integer) request.getAttribute("resolvedComplaints");
+
+    // Get recent complaints from the servlet
+    List<Complaint> recentComplaints =
+        (List<Complaint>) request.getAttribute("recentComplaints");
 %>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Resident Dashboard | ChinnuGatedCommunity</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resident Dashboard | ChinnuGatedCommunity</title>
 
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: Arial, sans-serif;
-        }
+<style>
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+	font-family: Arial, sans-serif;
+}
 
-        body {
-            background: #f4f6f9;
-            color: #333;
-        }
+body {
+	background: #f4f6f9;
+	color: #333;
+}
 
-        .container {
-            display: flex;
-            min-height: 100vh;
-        }
+.container {
+	display: flex;
+	min-height: 100vh;
+}
 
-        /* Sidebar */
-        .sidebar {
-            width: 250px;
-            background: #172554;
-            color: white;
-            padding: 25px 18px;
-            display: flex;
-            flex-direction: column;
-        }
+/* Sidebar */
+.sidebar {
+	width: 250px;
+	background: #172554;
+	color: white;
+	padding: 25px 18px;
+	display: flex;
+	flex-direction: column;
+	position: fixed;
+	top: 0;
+	left: 0;
+	height: 100vh;
+	overflow-y: auto;
+}
 
-        .logo {
-            font-size: 21px;
-            font-weight: bold;
-            margin-bottom: 40px;
-            padding-left: 8px;
-        }
+.logo {
+	font-size: 21px;
+	font-weight: bold;
+	margin-bottom: 40px;
+	padding-left: 8px;
+}
 
-        .menu a {
-            display: block;
-            color: #dbeafe;
-            text-decoration: none;
-            padding: 14px 12px;
-            margin-bottom: 8px;
-            border-radius: 7px;
-            transition: 0.3s;
-        }
+.menu a {
+	display: block;
+	color: #dbeafe;
+	text-decoration: none;
+	padding: 14px 12px;
+	margin-bottom: 8px;
+	border-radius: 7px;
+	transition: 0.3s;
+}
 
-        .menu a:hover,
-        .menu a.active {
-            background: #2563eb;
-            color: white;
-        }
+.menu a:hover, .menu a.active {
+	background: #2563eb;
+	color: white;
+}
 
-        .logout {
-            margin-top: auto;
-        }
+.logout {
+	margin-top: auto;
+}
 
-        .logout a {
-            display: block;
-            color: #fecaca;
-            text-decoration: none;
-            padding: 14px 12px;
-            border-radius: 7px;
-        }
+.logout a {
+	display: block;
+	color: #fecaca;
+	text-decoration: none;
+	padding: 14px 12px;
+	border-radius: 7px;
+}
 
-        .logout a:hover {
-            background: #991b1b;
-            color: white;
-        }
+.logout a:hover {
+	background: #991b1b;
+	color: white;
+}
 
-        /* Main content */
-        .main {
-            flex: 1;
-            padding: 30px;
-        }
+/* Main content */
+.main {
+	
+    margin-left: 250px;
+    flex: 1;
+    padding: 30px;
+    min-height: 100vh;
+}
 
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 35px;
-        }
+.topbar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 35px;
+}
 
-        .topbar h2 {
-            font-size: 25px;
-        }
+.topbar h2 {
+	font-size: 25px;
+}
 
-        .profile {
-            background: white;
-            padding: 12px 18px;
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
+.profile {
+	background: white;
+	padding: 12px 18px;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
 
-        .welcome {
-            margin-bottom: 25px;
-        }
+.welcome {
+	margin-bottom: 25px;
+}
 
-        .welcome h1 {
-            font-size: 27px;
-            margin-bottom: 8px;
-        }
+.welcome h1 {
+	font-size: 27px;
+	margin-bottom: 8px;
+}
 
-        .welcome p {
-            color: #777;
-        }
+.welcome p {
+	color: #777;
+}
 
-        /* Statistics */
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-            margin-bottom: 30px;
-        }
+/* Statistics */
+.stats {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 20px;
+	margin-bottom: 30px;
+}
 
-        .card {
-            background: white;
-            padding: 23px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
+.card {
+	background: white;
+	padding: 23px;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
 
-        .card h3 {
-            color: #777;
-            font-size: 14px;
-            margin-bottom: 15px;
-        }
+.card h3 {
+	color: #777;
+	font-size: 14px;
+	margin-bottom: 15px;
+}
 
-        .card h1 {
-            font-size: 30px;
-        }
+.card h1 {
+	font-size: 30px;
+}
 
-        .total h1 { color: #2563eb; }
-        .pending h1 { color: #d97706; }
-        .progress h1 { color: #6366f1; }
-        .resolved h1 { color: #16a34a; }
+.total h1 {
+	color: #2563eb;
+}
 
-        /* Quick actions */
-        .section {
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-            margin-bottom: 25px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
+.pending h1 {
+	color: #d97706;
+}
 
-        .section h2 {
-            font-size: 19px;
-            margin-bottom: 20px;
-        }
+.progress h1 {
+	color: #6366f1;
+}
 
-        .actions {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
+.resolved h1 {
+	color: #16a34a;
+}
 
-        .action-btn {
-            display: inline-block;
-            background: #2563eb;
-            color: white;
-            text-decoration: none;
-            padding: 13px 20px;
-            border-radius: 7px;
-            transition: 0.3s;
-        }
+/* Quick actions */
+.section {
+	background: white;
+	padding: 25px;
+	border-radius: 10px;
+	margin-bottom: 25px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
 
-        .action-btn:hover {
-            background: #1d4ed8;
-        }
+.section h2 {
+	font-size: 19px;
+	margin-bottom: 20px;
+}
 
-        .secondary-btn {
-            background: #e5e7eb;
-            color: #333;
-        }
+.actions {
+	display: flex;
+	gap: 15px;
+	flex-wrap: wrap;
+}
 
-        .secondary-btn:hover {
-            background: #d1d5db;
-        }
+.action-btn {
+	display: inline-block;
+	background: #2563eb;
+	color: white;
+	text-decoration: none;
+	padding: 13px 20px;
+	border-radius: 7px;
+	transition: 0.3s;
+}
 
-        .empty-message {
-            color: #888;
-            text-align: center;
-            padding: 25px;
-        }
+.action-btn:hover {
+	background: #1d4ed8;
+}
 
-        /* Responsive */
-        @media (max-width: 900px) {
-            .stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
+.secondary-btn {
+	background: #e5e7eb;
+	color: #333;
+}
 
-        @media (max-width: 600px) {
-            .container {
-                flex-direction: column;
-            }
+.secondary-btn:hover {
+	background: #d1d5db;
+}
 
-            .sidebar {
-                width: 100%;
-            }
+.empty-message {
+	color: #888;
+	text-align: center;
+	padding: 25px;
+}
 
-            .stats {
-                grid-template-columns: 1fr;
-            }
+/* Responsive */
+@media ( max-width : 900px) {
+	.stats {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
 
-            .main {
-                padding: 18px;
-            }
-
-            .topbar {
-                gap: 15px;
-                flex-wrap: wrap;
-            }
-        }
-    </style>
+@media ( max-width : 600px) {
+	.container {
+		flex-direction: column;
+	}
+	.sidebar {
+		width: 100%;
+	}
+	.stats {
+		grid-template-columns: 1fr;
+	}
+	.main {
+		padding: 18px;
+	}
+	.topbar {
+		gap: 15px;
+		flex-wrap: wrap;
+	}
+}
+</style>
 </head>
 
 <body>
 
-<div class="container">
+	<div class="container">
 
-    <!-- Sidebar -->
-    <aside class="sidebar">
+		<!-- Sidebar -->
+		<aside class="sidebar">
 
-        <div class="logo">
-            ChinnuGatedCommunity
-        </div>
+			<div class="logo">ChinnuGated Community</div>
 
-        <nav class="menu">
-            <a href="dashboard.jsp" class="active">Dashboard</a>
+			<nav class="menu">
 
-            <a href="submit-complaint.jsp">
-                Submit Complaint
-            </a>
+				<a href="<%= request.getContextPath() %>/residentDashboard"
+					class="active"> Dashboard </a> <a
+					href="<%= request.getContextPath() %>/resident/submit-complaint.jsp">
+					Submit Complaint </a> <a
+					href="<%= request.getContextPath() %>/complaintHistory"> My
+					Complaints </a>
 
-            <a href="complaint-history.jsp">
-                My Complaints
-            </a>
-        </nav>
+			</nav>
 
-        <div class="logout">
-            <a href="${pageContext.request.contextPath}/logout" class="nav-link logout">
-            	Logout
-        	</a>
-        </div>
+			<div class="logout">
+				<a href="${pageContext.request.contextPath}/logout"
+					class="nav-link logout"> Logout </a>
+			</div>
 
-    </aside>
+		</aside>
 
 
-    <!-- Main Content -->
-    <main class="main">
+		<!-- Main Content -->
+		<main class="main">
 
-        <div class="topbar">
-            <h2>Resident Dashboard</h2>
+			<div class="topbar">
+				<h2>Resident Dashboard</h2>
 
-            <div class="profile">
-                Resident: <strong><%= fullName %></strong>
-            </div>
-        </div>
-
-
-        <!-- Welcome -->
-        <div class="welcome">
-            <h1>Welcome, <%= fullName %>!</h1>
-            <p>Here's an overview of your community activity.</p>
-        </div>
+				<div class="profile">
+					Resident: <strong><%= fullName %></strong>
+				</div>
+			</div>
 
 
-        <!-- Complaint Statistics -->
-        <div class="stats">
-
-            <div class="card total">
-                <h3>Total Complaints</h3>
-                <h1>--</h1>
-            </div>
-
-            <div class="card pending">
-                <h3>Pending</h3>
-                <h1>--</h1>
-            </div>
-
-            <div class="card progress">
-                <h3>In Progress</h3>
-                <h1>--</h1>
-            </div>
-
-            <div class="card resolved">
-                <h3>Resolved</h3>
-                <h1>--</h1>
-            </div>
-
-        </div>
+			<!-- Welcome -->
+			<div class="welcome">
+				<h1>
+					Welcome,
+					<%= fullName %>!
+				</h1>
+				<p>Here's an overview of your community activity.</p>
+			</div>
 
 
-        <!-- Quick Actions -->
-        <section class="section">
+			<!-- Complaint Statistics -->
 
-            <h2>Quick Actions</h2>
+			<div class="stats">
 
-            <div class="actions">
+				<div class="card total">
+					<h3>Total Complaints</h3>
+					<h1><%= totalComplaints %></h1>
+				</div>
 
-                <a href="submit-complaint.jsp" class="action-btn">
-                    + Submit a Complaint
-                </a>
+				<div class="card pending">
+					<h3>Pending</h3>
+					<h1><%= pendingComplaints %></h1>
+				</div>
 
-                <a  href="${pageContext.request.contextPath}/complaintHistory"
-                   class="action-btn secondary-btn">
-                    View Complaint History
-                </a>
+				<div class="card progress">
+					<h3>In Progress</h3>
+					<h1><%= inProgressComplaints %></h1>
+				</div>
 
-            </div>
+				<div class="card resolved">
+					<h3>Resolved</h3>
+					<h1><%= resolvedComplaints %></h1>
+				</div>
 
-        </section>
+			</div>
 
 
-        <!-- Recent Complaints -->
-        <section class="section">
+			<!-- Quick Actions -->
+			<section class="section">
 
-            <h2>Recent Complaints</h2>
+				<h2>Quick Actions</h2>
 
-            <p class="empty-message">
-                Your recent complaints will appear here.
-            </p>
+				<div class="actions">
 
-        </section>
+					<a
+						href="<%= request.getContextPath() %>/resident/submit-complaint.jsp"
+						class="action-btn"> + Submit a Complaint </a> <a
+						href="<%= request.getContextPath() %>/complaintHistory"
+						class="action-btn secondary-btn"> View Complaint History </a>
 
-    </main>
+				</div>
 
-</div>
+			</section>
+
+
+			<!-- Recent Complaints -->
+
+			<section class="section">
+
+				<h2>Recent Complaints</h2>
+
+				<%
+        if (recentComplaints == null || recentComplaints.isEmpty()) {
+    %>
+
+				<p class="empty-message">You have not submitted any complaints
+					yet.</p>
+
+				<%
+        } else {
+            for (Complaint complaint : recentComplaints) {
+    %>
+
+				<div class="card" style="margin-bottom: 15px;">
+
+					<h3>
+						<%= complaint.getTitle() %>
+					</h3>
+
+					<p>
+						Category:
+						<%= complaint.getCategory() %>
+					</p>
+
+					<p>
+						Status: <strong> <%= complaint.getStatus().toString().replace("_", " ") %>
+						</strong>
+					</p>
+
+					<p>
+						Description:
+						<%= complaint.getDescription() %>
+					</p>
+
+					<p>
+						Submitted:
+						<%= complaint.getCreatedAt() %>
+					</p>
+
+				</div>
+
+				<%
+            }
+        }
+    %>
+
+			</section>
+
+		</main>
+
+	</div>
 
 </body>
 </html>
